@@ -1,0 +1,13 @@
+opencv-python
+Pillow
+numpy
+fastapi
+uvicorn[standard]
+python-multipart
+# ─── dlib & face_recognition ───
+# dlib must be installed BEFORE face_recognition on Windows.
+# Download the correct .whl for your Python version from:
+#   https://github.com/z-mahmud22/Dlib_Windows_Python3.x
+# Then:
+#   uv pip install C:/path/to/your/downloaded_dlib_file.whl
+#   uv pip install face_recognition
