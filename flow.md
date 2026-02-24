@@ -13,7 +13,12 @@ Attendance_Manager/
 │
 ├── src/
 │   ├── app.py                ← FastAPI backend (all API logic)
-│   └── face_utils.py         ← Face recognition helpers (pure functions)
+│   ├── face_utils.py         ← Face recognition helpers (pure functions)
+│   └── liveness.py           ← Anti-spoofing wrapper (detects fake faces)
+│
+├── silent_face_anti_spoofing/ ← Cloned anti-spoofing library (3rd party)
+│   ├── src/                  ← Their model code (MiniFASNet, RetinaFace, etc.)
+│   └── resources/            ← Pretrained models (.pth + .caffemodel)
 │
 ├── static/
 │   ├── index.html            ← The single HTML page (UI structure)
@@ -57,20 +62,33 @@ This is the **brain** of the system. Read the module docstring first, then each 
 
 ---
 
-### Step 3 — Read `src/app.py` (section by section)
+### Step 3 — Read `src/liveness.py`
+
+This is the **anti-spoofing wrapper**. It bridges our app with the cloned Silent-Face-Anti-Spoofing library.
+
+| Function | What it does | Read it to understand... |
+|---|---|---|
+| `_ensure_loaded()` | Lazily loads the anti-spoofing models | Why we delay model loading |
+| `check_liveness()` | Runs 2 CNN models to detect fake faces | How a photo/screen is distinguished from a real face |
+
+> 💡 **Key concept:** Two MiniFASNet models at different scales vote on whether a face is real or fake. Their softmax outputs are averaged. Label 1 = real, labels 0/2 = fake.
+
+---
+
+### Step 4 — Read `src/app.py` (section by section)
 
 The file is organized into clear sections — read in this order:
 
 1. **Lines 1–55** — Module docstring + config (`KNOWN_FACES_DIR`, `ATTENDANCE_LOG`, etc.)
 2. **Lines 56–95** — Pydantic models (`LoginRequest`, `RegisterRequest`) → defines what JSON the frontend sends
 3. **Lines 96–155** — Helper functions (`log_attendance`, `decode_base64_image`)
-4. **Lines 156–230** — `POST /api/login` endpoint — the most important one to understand
-5. **Lines 231–340** — `POST /api/register` endpoint — see how edge cases layer on top
+4. **Lines 156–230** — `POST /api/login` endpoint — includes multi-face check, **liveness check**, then recognition
+5. **Lines 231–340** — `POST /api/register` endpoint — includes multi-face check, **liveness check**, then registration
 6. **Lines 341–end** — `GET /api/attendance` + static file serving
 
 ---
 
-### Step 4 — Read `static/index.html`
+### Step 5 — Read `static/index.html`
 
 Skim it — it's mostly structure. Focus on:
 - The **modal IDs** (e.g., `modal-login-result`, `modal-already-exists`) — these are what JS shows/hides
@@ -119,6 +137,10 @@ count_faces()              ← Are there 0, 1, or 2+ faces?
    └─ 1 → continue ▼
         │
         ▼
+check_liveness()           ← Is this a real face or a photo/screen?
+   └─ FakeFace → "Spoof detected!" 🛡 (score shown)
+        │
+        ▼  (real face)
 recognize_face()
    ├─ encode_face()         ← Load temp image → 128-number vector
    ├─ get_all_known_faces() ← Load all registered users' encodings
@@ -149,6 +171,10 @@ POST /api/register          ← Sends { image_data, username, force: false }
 count_faces()              ← Multi-face guard (same as login)
         │
         ▼
+check_liveness()           ← Anti-spoofing guard (same as login)
+   └─ FakeFace → "Spoof detected!" 🛡
+        │
+        ▼  (real face)
 encode_face()              ← Can we detect a face at all?
    └─ None → "No face detected, try again"
         │
@@ -179,6 +205,7 @@ save_face_image()          ← Write JPEG to data/known_people/<name>.jpg
 | **WebRTC** | `app.js: initWebcam()` | `getUserMedia()` API to access the webcam |
 | **Pydantic models** | `app.py: LoginRequest` | FastAPI uses these to auto-validate incoming JSON |
 | **numpy/dlib compat** | `face_utils.py: encode_face()` docstring | Why we use `cv2.imread()` instead of PIL |
+| **Anti-spoofing** | `liveness.py: check_liveness()` | How MiniFASNet detects photos/screens |
 
 ---
 
@@ -191,3 +218,7 @@ save_face_image()          ← Write JPEG to data/known_people/<name>.jpg
 3. **`force=True` deletes old data** — When updating a name, the old `.jpg` file is permanently deleted. There's no undo.
 
 4. **Attendance is append-only** — `attendance_log.csv` only grows. The same person can appear multiple times (each login is a new row).
+
+5. **Liveness detection uses PyTorch** — The anti-spoofing model requires `torch` and `torchvision`. It uses GPU (CUDA) if available, otherwise CPU. First inference is slower (~2s) due to model loading; subsequent calls are ~50ms.
+
+6. **`silent_face_anti_spoofing/` is a cloned repo** — Don't modify files inside it. All integration goes through `src/liveness.py` as a thin wrapper.
