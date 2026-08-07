@@ -13,6 +13,9 @@ from pydantic import BaseModel
 # Import our custom face recognition utilities
 from src.face_utils import recognize_face, save_face_image, encode_face, count_faces, check_existing_face, delete_face_image
 
+# Import liveness detection (anti-spoofing)
+from src.liveness import check_liveness
+
 # ─────────────────────────────────────────────
 # CONFIGURATION
 # ─────────────────────────────────────────────
@@ -147,6 +150,21 @@ async def login(request: LoginRequest):
                 "message": f"Multiple faces detected ({face_count})! Please ensure only one person is in frame."
             }
 
+        # Step 3.6: LIVENESS CHECK — Is this a real face or a photo/screen?
+        # Runs two anti-spoofing CNN models to detect presentation attacks.
+        liveness = check_liveness(temp_path)
+        if not liveness["is_real"]:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+            return {
+                "recognized": False,
+                "multiple_faces": False,
+                "spoof_detected": True,
+                "name": None,
+                "liveness_score": liveness["score"],
+                "message": f"Spoof detected! This doesn't appear to be a live face. (Score: {liveness['score']:.2f})"
+            }
+
         # Step 4: Run face recognition — compare against all known faces
         matched_name = recognize_face(temp_path, KNOWN_FACES_DIR)
 
@@ -201,6 +219,19 @@ async def register(request: RegisterRequest):
                 "success": False,
                 "multiple_faces": True,
                 "message": f"Multiple faces detected ({face_count})! Please ensure only one person is in frame."
+            }
+
+        # Step 3.6: LIVENESS CHECK — Is this a real face or a photo/screen?
+        liveness = check_liveness(temp_path)
+        if not liveness["is_real"]:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+            return {
+                "success": False,
+                "multiple_faces": False,
+                "spoof_detected": True,
+                "liveness_score": liveness["score"],
+                "message": f"Spoof detected! This doesn't appear to be a live face. (Score: {liveness['score']:.2f})"
             }
 
         # Step 4: Verify that a face is actually detectable in the image

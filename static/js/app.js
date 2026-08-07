@@ -194,6 +194,14 @@ async function handleLogin() {
             return;
         }
 
+        // Step 5.6: LIVENESS CHECK — Spoof detected
+        // If the anti-spoofing model detected a fake face (photo, screen, mask)
+        if (data.spoof_detected) {
+            document.getElementById('spoof-message').textContent = data.message;
+            showModal('modal-spoof-detected');
+            return;
+        }
+
         // Step 6: Show the appropriate result modal
         const iconEl = document.getElementById('login-result-icon');
         const messageEl = document.getElementById('login-result-message');
@@ -314,7 +322,15 @@ async function submitRegistration() {
             return;
         }
 
-        // Step 7.6: EDGE CASE — Face already registered under different name
+        // Step 7.6: LIVENESS CHECK — Spoof detected
+        if (data.spoof_detected) {
+            document.getElementById('spoof-message').textContent = data.message;
+            showModal('modal-spoof-detected');
+            currentSnapshotData = null;
+            return;
+        }
+
+        // Step 7.7: EDGE CASE — Face already registered under different name
         // Show the "already exists" modal so the user can choose to update their name
         if (data.already_exists) {
             document.getElementById('already-exists-message').textContent = data.message;

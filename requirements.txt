@@ -4,6 +4,13 @@ numpy
 fastapi
 uvicorn[standard]
 python-multipart
+# ─── Liveness detection (Silent-Face-Anti-Spoofing) ───
+# GPU version (CUDA 12.6). Falls back to CPU automatically if no GPU found.
+# For CPU-only install, replace cu126 with cpu in the index URL:
+#   uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
+
 # ─── dlib & face_recognition ───
 # dlib must be installed BEFORE face_recognition on Windows.
 # Download the correct .whl for your Python version from:
