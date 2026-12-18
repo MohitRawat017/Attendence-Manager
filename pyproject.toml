@@ -1,7 +1,19 @@
 [project]
 name = "attendance-manager"
 version = "0.1.0"
-description = "Add your description here"
+description = "Face recognition attendance system with FastAPI and liveness detection"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "opencv-python",
+    "Pillow",
+    "numpy",
+    "fastapi",
+    "uvicorn[standard]",
+    "python-multipart",
+    "torch",
+    "torchvision",
+]
+
+# dlib and face_recognition are installed manually before this project because
+# dlib needs a platform build (see README steps 3-4).
