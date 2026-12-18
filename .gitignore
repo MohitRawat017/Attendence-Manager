@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+
+# Local secrets
+.env
+
+# Third-party library cloned during setup
+silent_face_anti_spoofing/
+
+# Runtime data (registered faces and temp snapshots)
+data/known_people/
+data/unknown_people/

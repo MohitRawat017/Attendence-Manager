@@ -50,20 +50,26 @@ Webcam → count_faces() → check_liveness() → check_existing_face() → save
 ### Step 1: Clone the repo and the anti-spoofing library
 
 ```bash
-git clone <this-repo-url> Attendance_Manager
-cd Attendance_Manager
+git clone https://github.com/MohitRawat017/Attendence-Manager.git Attendence-Manager
+cd Attendence-Manager
 
-# Clone the liveness detection library (required)
+# Clone the liveness detection library (required; it is git-ignored)
 git clone --depth 1 https://github.com/minivision-ai/Silent-Face-Anti-Spoofing.git silent_face_anti_spoofing
 
 # Recover files (the repo has large model files that may need a manual checkout)
 git -C silent_face_anti_spoofing checkout HEAD -- .
 
 # Create the missing __init__.py files (the repo doesn't ship them)
+# Windows (cmd):
 echo. > silent_face_anti_spoofing\src\__init__.py
 echo. > silent_face_anti_spoofing\src\data_io\__init__.py
 echo. > silent_face_anti_spoofing\src\model_lib\__init__.py
+# macOS / Linux:
+# touch silent_face_anti_spoofing/src/__init__.py silent_face_anti_spoofing/src/data_io/__init__.py silent_face_anti_spoofing/src/model_lib/__init__.py
 ```
+
+> The anti-spoofing repo and its pretrained model weights are **not included** in
+> this repository. The app cannot run liveness checks without them.
 
 ---
 
@@ -150,7 +156,7 @@ Open **http://localhost:5000** in your browser.
 ## 📁 Project Structure
 
 ```
-Attendance_Manager/
+Attendence-Manager/
 ├── main.py                          # Entry point — starts FastAPI server
 ├── requirements.txt                 # Python dependencies
 │
@@ -172,9 +178,9 @@ Attendance_Manager/
 │   └── js/app.js                    # Webcam capture, API calls, modals
 │
 ├── data/
-│   ├── known_people/                # Registered face images (<name>.jpg)
-│   ├── unknown_people/              # Temp directory for login snapshots
-│   └── attendance_log.csv           # Login records (name, timestamp)
+│   ├── known_people/                # Registered face images (created on startup; not committed)
+│   ├── unknown_people/              # Temp login snapshots (created on startup; not committed)
+│   └── attendance_log.csv           # Login records (name, timestamp; tracked sample)
 │
 └── flow.md                          # Detailed code walkthrough & reading guide
 ```
@@ -191,6 +197,16 @@ Attendance_Manager/
 | `GET` | `/api/attendance` | — | `{ "records": [{ "name", "timestamp" }, ...] }` |
 
 > `force: true` on `/api/register` overwrites an existing registration (used for name updates).
+
+---
+
+## ⚠️ Limitations
+
+- **Third-party setup required:** liveness detection needs the cloned Silent-Face-Anti-Spoofing repo, its model weights, and its missing `__init__.py` files (Step 1).
+- **No automated tests:** the repository has no test suite; verification is manual in the browser.
+- **Local single-user app:** there is no authentication, no database, and no multi-user isolation. Registered faces are stored as plain JPEG files under `data/known_people/`, and attendance is an append-only CSV.
+- **Platform notes:** the setup steps are written for Windows (`dlib` wheel, PowerShell activation). Steps 2-5 work on macOS/Linux with the printed alternatives.
+- **No license file** is present in this repository.
 
 ---
 
